@@ -37,6 +37,7 @@ import {
   type RemoteLoadProgress,
 } from './utils/dataIngestion';
 import { buildSharedCopyFilename, generateSharedHtmlCopy } from './utils/exportSharedCopy';
+import { ExternalLink } from 'lucide-react';
 import { DashboardStudio } from './dashboard/DashboardStudio';
 
 const TARGETS_STORAGE_KEY = 'drc_dashboard_targets_v2';
@@ -62,8 +63,11 @@ function loadSavedTargets(): TargetsConfig {
 
 export default function App() {
   const [lang, setLang] = useState<Language>('en');
-  const [studioOpen, setStudioOpen] = useState(false);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
+
+  if (/(^|\/)other(\/|$)/.test(window.location.pathname)) {
+    return <DashboardStudio lang={lang} onBack={() => { window.location.href = './'; }} />;
+  }
 
   // Connection state
   const [connectionOpen, setConnectionOpen] = useState(false);
@@ -101,10 +105,6 @@ export default function App() {
   const connectionButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const t = TRANSLATIONS[lang];
-
-  if (studioOpen) {
-    return <DashboardStudio lang={lang} onBack={() => setStudioOpen(false)} />;
-  }
 
   // Sync HTML lang & dir attributes
   useEffect(() => {
@@ -556,14 +556,14 @@ export default function App() {
               : t.connection.activeSourceDemo}{' '}
             · <strong>{formatWesternNumber(rows.length)}</strong> {t.connection.recordsUnit}
           </div>
-          <button
-            type="button"
-            onClick={() => setStudioOpen(true)}
+          <a
+            href="./other/"
             className="inline-flex items-center gap-2 rounded-xl bg-white/15 border border-white/25 px-3 py-2 text-xs sm:text-sm font-bold text-white hover:bg-white/25 transition-colors"
+            aria-label={lang === 'ar' ? 'فتح لوحة أخرى' : 'Open Other dashboard'}
           >
-            <span aria-hidden="true">＋</span>
-            <span>{lang === 'ar' ? 'لوحة معلومات أخرى' : 'Another Dashboard'}</span>
-          </button>
+            <ExternalLink className="w-4 h-4" />
+            <span>{lang === 'ar' ? 'أخرى' : 'Other'}</span>
+          </a>
         </header>
 
         {/* 2. CONNECTION AREA */}
