@@ -9,7 +9,7 @@ interface IconAssetProps {
 export const IconAsset: React.FC<IconAssetProps> = ({ name, alt = '', className = 'w-5 h-5' }) => {
   return (
     <img
-      src={`/icons/${name}`}
+      src={`${import.meta.env.BASE_URL}icons/${name}`}
       alt={alt}
       className={`shrink-0 select-none object-contain ${className}`}
       draggable={false}

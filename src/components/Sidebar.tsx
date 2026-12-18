@@ -113,7 +113,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               aria-label={expanded ? t.sidebar.collapse : t.sidebar.expand}
             >
               <img
-                src="/assets/aistudio/__________________cda7952a.png"
+                src={`${import.meta.env.BASE_URL}assets/aistudio/__________________cda7952a.png`}
                 alt="DRC"
                 className="h-8 w-auto max-w-[46px] object-contain shrink-0"
               />
@@ -188,7 +188,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       >
         <div className="flex items-center gap-2 min-w-0">
           <img
-            src="/assets/aistudio/__________________cda7952a.png"
+            src={`${import.meta.env.BASE_URL}assets/aistudio/__________________cda7952a.png`}
             alt="DRC"
             className="h-6 w-auto object-contain shrink-0"
           />

@@ -501,7 +501,7 @@ export default function App() {
         className="pointer-events-none fixed inset-0 z-0 flex items-center justify-center overflow-hidden"
       >
         <img
-          src="/assets/aistudio/_______________________________________________456d09e2.png"
+          src={`${import.meta.env.BASE_URL}assets/aistudio/_______________________________________________456d09e2.png`}
           alt=""
           className="w-full max-w-[1440px] h-auto object-contain opacity-[0.065] select-none"
         />
@@ -537,7 +537,7 @@ export default function App() {
           <div className="flex items-center gap-4 sm:gap-5 min-w-0">
             <div className="rounded-2xl bg-white/10 px-3 py-2 flex items-center justify-center shrink-0 border border-white/15">
               <img
-                src="/assets/aistudio/__________________cda7952a.png"
+                src={`${import.meta.env.BASE_URL}assets/aistudio/__________________cda7952a.png`}
                 alt="Danish Refugee Council (DRC)"
                 className="h-10 sm:h-12 w-auto object-contain"
               />
