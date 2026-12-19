@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { ArrowLeft, BarChart3, Check, Download, FileJson, Filter, GripVertical, LayoutGrid, Plus, RefreshCw, Save, Settings2, Trash2, Upload, X } from 'lucide-react';
+import { Activity, ArrowLeft, BarChart3, CalendarDays, Check, Download, FileJson, Filter, GripVertical, Hash, LayoutGrid, Plus, RefreshCw, Settings2, Trash2, TrendingUp, Upload, X } from 'lucide-react';
 import type { DashboardConfig, StudioAggregation, StudioChartType, StudioElement, StudioFieldConfig } from './config';
 import { createDashboardConfig, downloadDashboardConfig, validateDashboardConfig } from './config';
 import { discoverFields, GenericRow, parseGenericFile, transformRows } from './transform';
@@ -31,6 +31,7 @@ export function DashboardStudio({ lang, onBack }: { lang: 'en' | 'ar'; onBack: (
   const [status, setStatus] = useState('Demo data loaded. Upload Excel or JSON to start a new configuration.');
   const [showSetup, setShowSetup] = useState(false);
   const [query, setQuery] = useState('');
+  const [insightFieldKey, setInsightFieldKey] = useState('');
   const importRef = useRef<HTMLInputElement>(null);
   const dataRef = useRef<HTMLInputElement>(null);
   const ar = lang === 'ar';
@@ -55,6 +56,27 @@ export function DashboardStudio({ lang, onBack }: { lang: 'en' | 'ar'; onBack: (
   };
   const fieldMap = new Map(fields.map(f => [f.key, f]));
   const fieldValues = (key: string) => Array.from(new Set(activeRows.map(r => String(r[key] ?? '')).filter(Boolean))).slice(0, 20);
+  const insightFields = fields.filter(f => f.type === 'text' || f.type === 'boolean');
+  const selectedInsightField = fieldMap.get(insightFieldKey) || insightFields[0];
+  const selectedInsightKey = selectedInsightField?.key || '';
+  const insightBreakdown = useMemo(() => {
+    if (!selectedInsightKey) return [];
+    const counts = new Map<string, number>();
+    activeRows.forEach(row => { const value = String(row[selectedInsightKey] ?? '').trim() || 'Unknown'; counts.set(value, (counts.get(value) || 0) + 1); });
+    return Array.from(counts, ([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count).slice(0, 7);
+  }, [activeRows, selectedInsightKey]);
+  const insightDateField = config.dateField || fields.find(f => f.type === 'date')?.key;
+  const insightTrend = useMemo(() => {
+    if (!insightDateField) return [];
+    const counts = new Map<string, number>();
+    activeRows.forEach(row => { const raw = String(row[insightDateField] ?? ''); const key = raw.slice(0, 7) || 'Unknown'; counts.set(key, (counts.get(key) || 0) + 1); });
+    return Array.from(counts, ([value, count]) => ({ value, count })).sort((a, b) => a.value.localeCompare(b.value)).slice(-8);
+  }, [activeRows, insightDateField]);
+  const numericInsightField = fields.find(f => f.type === 'number');
+  const numericTotal = numericInsightField ? aggregate(activeRows, numericInsightField, 'sum') : 0;
+  const booleanInsightField = fields.find(f => f.type === 'boolean');
+  const completedCount = booleanInsightField ? activeRows.filter(row => ['1', 'true', 'yes', 'نعم'].includes(String(row[booleanInsightField.key]).trim().toLowerCase())).length : 0;
+  const completionRate = booleanInsightField && activeRows.length ? Math.round((completedCount / activeRows.length) * 100) : null;
 
   return <div className="min-h-screen bg-[#F6F7F8] text-[#25252A]" dir={ar ? 'rtl' : 'ltr'}>
     <header className="sticky top-0 z-30 border-b border-[#eadde0] bg-white/95 backdrop-blur px-4 sm:px-7 py-3 flex items-center justify-between gap-3">
@@ -64,6 +86,16 @@ export function DashboardStudio({ lang, onBack }: { lang: 'en' | 'ar'; onBack: (
     <main className="p-4 sm:p-7 max-w-[1600px] mx-auto space-y-5">
       <section className="studio-hero"><div><p className="eyebrow">{t('CONFIGURATION ENGINE / SCHEMA V1','محرك الإعداد / الإصدار 1')}</p><input value={config.dashboardName} onChange={e => update({ dashboardName: e.target.value })} className="hero-title" aria-label="Dashboard name" /><p className="text-sm text-white/75 max-w-2xl">{t('Build a reusable dashboard from Excel, JSON, or API-ready metadata. Connection secrets are never included in exported files.','أنشئ لوحة قابلة لإعادة الاستخدام من Excel أو JSON أو بيانات مصدر API. لا يتم تضمين أسرار الاتصال في ملفات التصدير.')}</p></div><div className="hero-stat"><span>{activeRows.length}</span><small>{t('records','سجل')}</small></div></section>
       <div className="text-sm rounded-xl bg-white border border-[#eadde0] px-4 py-3 flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" />{status}</div>
+      <section className="insight-grid" aria-label={t('Interactive insights','المؤشرات التفاعلية')}>
+        <article className="insight-kpi"><span className="insight-icon maroon"><Hash className="w-4 h-4" /></span><div><small>{t('Filtered records','السجلات بعد الفلترة')}</small><strong>{activeRows.length.toLocaleString()}</strong><em>{rows.length ? `${Math.round((activeRows.length / rows.length) * 100)}% ${t('of source','من المصدر')}` : '—'}</em></div></article>
+        <article className="insight-kpi"><span className="insight-icon teal"><Activity className="w-4 h-4" /></span><div><small>{t('Completion rate','نسبة الاكتمال')}</small><strong>{completionRate === null ? '—' : `${completionRate}%`}</strong><em>{booleanInsightField ? label(booleanInsightField, ar) : t('No boolean field','لا يوجد حقل ثنائي')}</em></div></article>
+        <article className="insight-kpi"><span className="insight-icon gold"><TrendingUp className="w-4 h-4" /></span><div><small>{numericInsightField ? label(numericInsightField, ar) : t('Numeric total','الإجمالي الرقمي')}</small><strong>{numericInsightField ? numericTotal.toLocaleString() : '—'}</strong><em>{numericInsightField ? t('Sum under active filters','المجموع وفق الفلاتر') : t('Add numeric data to calculate','أضف بيانات رقمية للحساب')}</em></div></article>
+        <article className="insight-kpi"><span className="insight-icon blue"><CalendarDays className="w-4 h-4" /></span><div><small>{t('Date coverage','التغطية الزمنية')}</small><strong>{insightTrend.length || '—'}</strong><em>{insightDateField ? label(fieldMap.get(insightDateField)!, ar) : t('No valid date field','لا يوجد تاريخ صالح')}</em></div></article>
+      </section>
+      <section className="insight-charts">
+        <article className="insight-chart"><div className="insight-chart-head"><div><h2>{t('Interactive breakdown','التوزيع التفاعلي')}</h2><p>{t('Change the field to explore the current filtered dataset.','غيّر الحقل لاستكشاف البيانات المفلترة حاليًا.')}</p></div><select className="studio-input insight-select" value={selectedInsightKey} onChange={e => setInsightFieldKey(e.target.value)}>{insightFields.map(f => <option key={f.key} value={f.key}>{label(f, ar)}</option>)}</select></div>{insightBreakdown.length ? <div className="insight-bars">{insightBreakdown.map(item => <button className="insight-bar" key={item.value} onClick={() => update({ filters: { ...config.filters, [selectedInsightKey]: config.filters[selectedInsightKey] === item.value ? '' : item.value } })}><span title={item.value}>{item.value}</span><div><i style={{ width: `${Math.max(5, (item.count / Math.max(1, insightBreakdown[0].count)) * 100)}%` }} /></div><b>{item.count}</b></button>)}</div> : <div className="insight-empty">{t('No categorical values available.','لا توجد قيم تصنيفية متاحة.')}</div>}</article>
+        <article className="insight-chart"><div className="insight-chart-head"><div><h2>{t('Activity trend','اتجاه النشاط')}</h2><p>{t('Monthly record volume responds to the active filters.','حجم السجلات الشهري يتأثر بالفلاتر النشطة.')}</p></div><TrendingUp className="w-5 h-5 text-[#7D1828]" /></div>{insightTrend.length ? <div className="trend-bars">{insightTrend.map(item => <div className="trend-column" key={item.value}><b style={{ height: `${Math.max(8, (item.count / Math.max(1, Math.max(...insightTrend.map(x => x.count))) * 100))}%` }} title={`${item.value}: ${item.count}`} /><span>{item.value}</span></div>)}</div> : <div className="insight-empty">{t('Select a valid date field to show the trend.','اختر حقل تاريخ صالحًا لعرض الاتجاه.')}</div>}</article>
+      </section>
       <div className="grid xl:grid-cols-[310px_1fr] gap-5 items-start">
         <aside className="studio-panel space-y-4"><div className="flex items-center justify-between"><h2 className="font-bold flex items-center gap-2"><Settings2 className="w-4 h-4 text-[#7D1828]" />{t('Data setup','إعداد البيانات')}</h2><button className="icon-btn" onClick={() => setShowSetup(v => !v)}><Filter className="w-4 h-4" /></button></div><div className="rounded-xl bg-[#fff8f9] border border-[#f0dfe2] p-3 text-xs leading-5"><b>{t('Source','المصدر')}:</b> {config.source.fileName || t('Demo dataset','بيانات تجريبية')}<br /><b>{t('Worksheet','ورقة العمل')}:</b> {config.source.worksheet || '—'}<br /><b>{t('Audit','التدقيق')}:</b> {transformed.affectedRecords} {t('normalized records','سجلات معالجة')}</div><input placeholder={t('Search fields…','بحث في الحقول…')} value={query} onChange={e => setQuery(e.target.value)} className="studio-input" />
           <div className="space-y-2 max-h-[480px] overflow-auto">{visibleFields.map(field => <div key={field.key} className="field-row"><div className="min-w-0"><div className="font-semibold text-sm truncate">{label(field, ar)}</div><div className="text-[11px] text-[#888] truncate">{field.key} · {field.type} · {field.nonEmptyCount}/{rows.length}</div><div className="text-[11px] text-[#999] truncate">{field.sampleValues.join(' · ') || 'No samples'}</div></div><div className="flex gap-1"><button className="mini-btn" onClick={() => addElement('card', field)} title={t('Add card','إضافة بطاقة')}><Plus className="w-3.5 h-3.5" /></button><button className="mini-btn" onClick={() => addElement('chart', field)} title={t('Add chart','إضافة رسم')}><BarChart3 className="w-3.5 h-3.5" /></button></div></div>)}</div>
